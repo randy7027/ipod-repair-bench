@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Repair Bench">
+<meta name="theme-color" content="#eef0f3">
+<link rel="apple-touch-icon" href="icon.png">
+<title>iPod Repair Bench</title>
+<meta name="claude:search" content="Dashboard for repairing iPod Classic, Video, mini and nano. Look up a model number, explore parts, run a diagnosis checklist, track repairs, parts stock, mods and flip profit.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: white desktop, floating windows, dock-style tab bar, sheet windows */
+:root{--bg:#eef0f3;--win:#fff;--ink:#1d1d1f;--sub:#6e6e73;--line:#e2e3e7;--blue:#0071e3;--green:#1f8a3f;--amber:#a86400;--red:#c9342b;--chrome:linear-gradient(#fdfdfd,#e9eaed);--f:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Inter,Arial,sans-serif;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f);-webkit-tap-highlight-color:transparent}
+main{max-width:720px;margin:auto;padding-block:calc(14px + env(safe-area-inset-top,0px)) 100px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:24px;margin:4px 0 14px;letter-spacing:-.02em}
+h3{font-size:14px;margin:14px 0 6px}
+.win{background:var(--win);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px #0000000f;margin-bottom:14px;overflow:hidden}
+main.enter .win{animation:in .35s cubic-bezier(.2,.8,.2,1) both}
+.bar{background:var(--chrome);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+.dots{display:flex;gap:5px}.dots i{width:10px;height:10px;border-radius:50%;background:#ff5f57}.dots i+i{background:#febc2e}.dots i+i+i{background:#28c840}
+.bd{padding:12px;min-width:0}
+@keyframes in{from{opacity:.3;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+button,.btn{font:600 14px var(--f);border:1px solid var(--line);background:var(--chrome);color:var(--ink);border-radius:9px;padding:9px 13px;cursor:pointer;transition:transform .12s,filter .2s;min-height:40px}
+button:active{transform:scale(.96)}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.bad{color:var(--red)}
+button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #0071e377}
+input,select,textarea{font:16px var(--f);width:100%;padding:9px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+label{display:block;font-size:12px;color:var(--sub);margin:8px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:0}
+.item{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;min-width:0}
+.item:first-child{border-top:0}
+.sub{color:var(--sub);font-size:13px}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#eceef2;white-space:nowrap}
+.p-hold{background:#fff0d6;color:var(--amber)}.p-done{background:#dff3e4;color:var(--green)}.p-rep{background:#e0eeff;color:var(--blue)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fffffff0;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px max(6px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav button{flex:1;max-width:130px;border:0;background:none;color:var(--sub);font-size:12px}
+nav button.on{background:#e8f1fc;color:var(--blue)}
+#sheet{position:fixed;inset:0;background:#0005;z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+#sheet .win{width:100%;max-width:720px;max-height:90%;display:flex;flex-direction:column;margin:0;border-radius:16px 16px 0 0;animation:up .35s cubic-bezier(.2,.8,.2,1)}
+#sheet .bd{overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px))}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(60%)}}
+.x{width:14px;height:14px;min-height:0;padding:0;border-radius:50%;background:#ff5f57;border:0;box-shadow:0 0 0 7px #ff5f5722;margin:0 8px 0 4px}
+svg{display:block;width:100%;max-width:420px;margin:auto}
+.pt{cursor:pointer}.pt g.s{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.pt.sel .s{animation:pop .4s cubic-bezier(.2,.8,.2,1)}@keyframes pop{from{translate:-18px 0}}
+.pt.sel .s{filter:drop-shadow(0 0 4px #0071e3)}
+.tray{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;text-align:center}.tray.sel{border-color:var(--blue);background:#eef5fe}
+svg text{font-family:var(--f)}label.btn:focus-within{outline:3px solid #0071e377}
+sup{color:var(--blue);font-weight:700}
+ol.fn{padding-left:20px;font-size:13px}ol.fn li{margin-bottom:6px}
+a{color:var(--blue);overflow-wrap:anywhere}
+.note{background:#fff7e6;border:1px solid #f3ddb0;border-radius:9px;padding:9px;font-size:13px;margin:8px 0}
+.chk{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.chk span{flex:1}
+.chk button{padding:6px 12px}
+.chk button.ok{background:var(--green);color:#fff;border-color:var(--green)}
+.chk button.no{background:var(--red);color:#fff;border-color:var(--red)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:#1d1d1f;color:#fff;padding:9px 15px;border-radius:99px;font-size:13px;z-index:30;max-width:90%}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="defs"></div>
+<main id="app" aria-live="polite"></main>
+<nav id="nav"></nav>
+<div id="sheet" hidden></div>
+<div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(n<0?'-':'')+'$'+Math.abs(n||0).toFixed(2);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- catalog ---------- */
+const V={};
+const addV=(id,fam,name,a,orders)=>V[id]={id,fam,name,a,orders};
+addV('v5-30','video','Video 5th gen 30GB','A1136',['MA002','MA146']);
+addV('v5-60','video','Video 5th gen 60GB','A1136',['MA003','MA147']);
+addV('v55-30','video','Video 5.5 gen 30GB','A1136',['MA444','MA446']);
+addV('v55-80','video','Video 5.5 gen 80GB','A1136',['MA448','MA450']);
+addV('c6-80','classic','Classic 6th gen 80GB (2007)','A1238',['MB029','MB147']);
+addV('c6-160','classic','Classic 6th gen 160GB thick (2007)','A1238',['MB145','MB150']);
+addV('c6-120','classic','Classic 120GB (2008)','A1238',['MB562','MB565']);
+addV('c7-160','classic','Classic 7th gen 160GB (2009)','A1238',['MC293','MC297']);
+addV('mini1','mini','mini 1st gen 4GB','A1051',['M9160']);
+addV('mini2-4','mini','mini 2nd gen 4GB','A1051',['M9800','M9802','M9804','M9806']);
+addV('mini2-6','mini','mini 2nd gen 6GB','A1051',['M9801','M9803','M9805','M9807']);
+[['1','A1137'],['2','A1199'],['3','A1236'],['4','A1285'],['5','A1320'],['6','A1366'],['7','A1446']].forEach(([g,a])=>addV('nano'+g,+g>5?'touchnano':'nano','nano '+g+(g=='1'?'st':g=='2'?'nd':g=='3'?'rd':'th')+' gen',a,[]));
+const FAM={video:'iPod Video',classic:'iPod Classic',mini:'iPod mini',nano:'iPod nano (click wheel)',touchnano:'iPod nano (touch)'};
+
+/* part: name, what it does */
+const P={
+ face:['Front cover','Faceplate or front housing with the screen window.'],
+ lcd:['Display','LCD panel and its ribbon cable.'],
+ wheel:['Click wheel','Touch ring, four buttons, center button and flex.'],
+ buttons:['Buttons and flex','Sleep and volume buttons on their flex cable.'],
+ logic:['Logic board','Main board with the dock port. Handles power, charging and sync.'],
+ mid:['Midframe','Metal frame that holds the screen and board.'],
+ cable:['Drive cable','Flex cable between drive and logic board.'],
+ drive:['Storage','Hard drive, Microdrive or flash adapter.'],
+ battery:['Battery','Lithium-ion cell. Never puncture or pry hard against it.'],
+ jack:['Jack and hold switch','Headphone socket and hold switch assembly.'],
+ back:['Back case','Rear shell or main body.']
+};
+const PARTS={video:['face','lcd','wheel','mid','logic','cable','drive','battery','jack','back'],classic:['face','lcd','wheel','mid','logic','cable','drive','battery','jack','back'],mini:['face','lcd','wheel','logic','drive','battery','jack','back'],nano:['face','lcd','wheel','logic','battery','jack','back'],touchnano:['face','lcd','buttons','logic','battery','jack','back']};
+
+/* default compatibility groups, used to pre-fill stock */
+function fits(v,p){
+ const f=V[v].fam;
+ let g=[];
+ if(f==='video'){
+  if(p==='lcd'||p==='wheel'||p==='face')g=[['v5-30','v5-60','v55-30','v55-80']];
+  else if(p==='logic'||p==='drive')g=[['v5-30','v55-30'],['v5-60'],['v55-80']];
+  else g=[['v5-30','v55-30'],['v5-60','v55-80']];
+ } else if(f==='classic'){
+  const all=['c6-80','c6-160','c6-120','c7-160'];
+  if(p==='lcd'||p==='wheel'||p==='face'||p==='cable')g=[all];
+  else if(p==='logic')g=[['c6-80','c6-160','c6-120'],['c7-160']];
+  else if(p==='drive')g=[['c6-80','c6-120'],['c6-160'],['c7-160']];
+  else g=[['c6-80','c6-120','c7-160'],['c6-160']];
+ } else if(f==='mini'){
+  if(p==='lcd'||p==='wheel'||p==='logic')g=[['mini1'],['mini2-4','mini2-6']];
+  else g=[['mini1','mini2-4','mini2-6']];
+ }
+ return g.find(x=>x.includes(v))||[v];
+}
+
+const S={ifx:['iFixit answer: 5th vs 6th/7th parts','https://www.ifixit.com/Answers/View/597105/iPod+Classic+5th+parts+on+iPod+Classic+6th+or+7th'],
+ vid:['iMods guide: iPod Video','https://imods.com/pages/ipod-models/ipod-video-5th-gen'],
+ cla:['iMods guide: Classic 6th/7th','https://imods.com/pages/ipod-models/ipod-classic-6th-7th-gen'],
+ mini:['iFixit answer: mini 1st vs 2nd','https://www.ifixit.com/Answers/View/8825/1st+generation+vs+2nd+generation'],
+ apple:['Apple: identify your iPod','https://support.apple.com/en-tm/103823']};
+/* footnote: [family, parts, text, source or null = unconfirmed] */
+const FN=[
+ ['video',['lcd','wheel','mid','logic','face'],'Video screens, wheels, boards, frames and fronts do not work in a Classic 6th/7th gen, or the other way round.','vid'],
+ ['video',['logic'],'Video logic boards swap if RAM matches: 32MB for 30GB, 64MB for 60GB and 80GB.','vid'],
+ ['video',['logic','drive'],'A stock 80GB drive needs the Late 2006 80GB board.','vid'],
+ ['video',['cable'],'Toshiba and Hitachi drive cables do not swap. Match the drive: MK label is Toshiba, HT is Hitachi.','vid'],
+ ['video',['drive','back'],'A thin 30GB only takes the 5mm 30GB drive.','vid'],
+ ['video',['battery','jack','back'],'Stock pre-fill keeps thin (30GB) and thick (60/80GB) parts separate. Check the part before ordering.',null],
+ ['classic',['drive'],'Thick and thin drives do not swap. The 7th gen drive runs only on a 7th gen board.','cla'],
+ ['classic',['battery'],'The thick battery is only for the 2007 160GB. The 80GB, 120GB and 7th gen use the thin one.','cla'],
+ ['classic',['logic'],'The 2007 and Late 2008 6th gen boards swap with each other.','cla'],
+ ['classic',['logic','drive'],'Flash limit is about 128GB on 6th gen. 7th gen takes up to 1TB.','cla'],
+ ['classic',['lcd','wheel','mid','logic'],'5th gen screens, wheel circuitry, midframe and board differ from Classic.','ifx'],
+ ['classic',['face','cable','jack','back'],'Sharing of fronts, drive cables, jacks and backs across Classic versions is assumed. Compare before fitting.',null],
+ ['mini',['wheel','lcd'],'1st and 2nd gen click wheels and screens use different ribbon connectors. Do not mix them.','mini'],
+ ['mini',['battery','back','face'],'Community reports say batteries and casing carry across both generations.','mini'],
+ ['mini',['logic','jack','drive'],'Board, jack and drive swaps are not checked here. Keep each generation together for the board.',null],
+ ['nano',null,'Nano swaps between generations were not researched. Stock is kept per generation.',null],
+ ['touchnano',null,'Nano swaps between generations were not researched. Stock is kept per generation.',null]
+];
+const notesFor=(fam,p)=>FN.map((f,i)=>({f,i})).filter(o=>o.f[0]===fam&&(!p||!o.f[1]||o.f[1].includes(p)));
+
+const CHECK=[['Powers on','battery'],['Charges','battery'],['Battery holds charge','battery'],['Screen','lcd'],['Click wheel','wheel'],['Buttons','wheel'],['Headphone jack','jack'],['Hold switch','jack'],['Storage','drive'],['Syncs with computer','logic'],['Case and front','face']];
+const checklist=v=>CHECK.filter(c=>!(V[v].fam==='touchnano'&&c[0]==='Click wheel')).map(([n,p])=>{
+ if(V[v].fam==='touchnano'&&n==='Buttons')p='buttons';
+ if(p==='drive'&&!PARTS[V[v].fam].includes('drive'))p='logic';
+ return {n,p};});
+
+/* ---------- storage ---------- */
+let D={units:{},repairs:{},stock:{},photos:{}},assets=null,db=null,ready=false,mode='';
+const COLS=['units','repairs','stock','photos'];
+let idbP;
+const idb=()=>idbP||(idbP=new Promise((ok,no)=>{const q=indexedDB.open('ipodbench',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+const tx=async(m,fn)=>{const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('kv',m),q=fn(t.objectStore('kv'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+async function localSave(){try{await tx('readwrite',s=>s.put(JSON.parse(JSON.stringify(D)),'data'))}catch(e){toast('Could not save on this device. Export a backup.')}}
+async function save(col,o){
+ D[col][o.id]=o;
+ if(!db){localSave();return}
+ const key=col+'/'+o.id,copy=JSON.parse(JSON.stringify(o));
+ await queue(key,()=>db.doc(key).set(copy),'Not saved. Check your connection and try again.');
+}
+/* one write at a time per record; snapshots keep records that are still saving */
+const pending={},chain={};
+function queue(key,job,msg){
+ pending[key]=(pending[key]||0)+1;
+ return chain[key]=(chain[key]||Promise.resolve()).then(job).catch(()=>toast(msg)).finally(()=>pending[key]--);
+}
+async function remove(col,id){
+ delete D[col][id];
+ if(!db){localSave();return}
+ await queue(col+'/'+id,()=>db.doc(col+'/'+id).delete(),'Could not delete. Try again.');
+}
+async function boot(){
+ render();
+ try{Object.assign(D,await tx('readonly',s=>s.get('data'))||{})}catch(e){mode='error';render();return}
+ assets={upload:b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok({id:f.result});f.onerror=no;f.readAsDataURL(b)}),delete:async()=>{}};
+ ready=true;render();
+ navigator.storage?.persist?.();
+}
+
+/* ---------- derived ---------- */
+const all=c=>Object.values(D[c]);
+const stockFor=(v,p)=>all('stock').filter(s=>s.part===p&&s.fits.includes(v));
+const qtyFor=(v,p)=>stockFor(v,p).reduce((a,s)=>a+s.qty,0);
+const open=r=>r.tasks.filter(t=>!t.done);
+const missing=r=>{const v=D.units[r.unit]?.v,need={};if(!v)return[];open(r).forEach(t=>need[t.p]=(need[t.p]||0)+(t.nopart?0:1));return Object.keys(need).filter(p=>need[p]>qtyFor(v,p))};
+const STAGE={diag:['Diagnosing',''],hold:['On hold','p-hold'],repair:['Repairing','p-rep'],test:['Testing','p-rep'],done:['Done','p-done']};
+const pill=r=>`<span class="pill ${STAGE[r.stage][1]}">${STAGE[r.stage][0]}</span>`;
+const unitName=u=>u?(u.name||V[u.v].name):'Removed iPod';
+function money4(u){
+ const parts=all('repairs').filter(r=>r.unit===u.id).flatMap(r=>r.tasks).reduce((a,t)=>a+(t.cost||0),0)+(u.mods||[]).reduce((a,m)=>a+(m.cost||0),0);
+ return{parts,profit:u.sold!=null?u.sold-(u.buy||0)-parts:null};
+}
+
+/* ---------- ui helpers ---------- */
+let lastPage='',tab='home',model=null,view='ex',sel=null,filter='open',sheetFn=null,tt;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2800)}
+const win=(title,body)=>`<section class="win"><div class="bar"><span class="dots"><i></i><i></i><i></i></span>${title}</div><div class="bd">${body}</div></section>`;
+function sheet(title,fn){sheetFn={title,fn};drawSheet(true)}
+function closeSheet(){sheetFn=null;$('#sheet').hidden=true}
+function drawSheet(fresh){
+ const s=$('#sheet');if(!sheetFn){s.hidden=true;return}
+ const sc=fresh?0:s.querySelector('.bd')?.scrollTop;
+ const h=sheetFn.fn();if(h==null){closeSheet();return}
+ if(fresh||s.hidden){s.hidden=false;s.innerHTML=`<section class="win" role="dialog" aria-modal="true"><div class="bar"><button class="x" data-a="close" aria-label="Close window"></button><span id="st"></span></div><div class="bd"></div></section>`}
+ s.querySelector('#st').textContent=sheetFn.title;
+ const b=s.querySelector('.bd');b.innerHTML=h;b.scrollTop=sc||0;
+}
+function ask(title,text,buttons){sheet(title,()=>`<p>${esc(text)}</p><div class="row">${buttons.map((b,i)=>`<button class="${i?'':'pri'}" data-a="ans" data-i="${i}">${esc(b[0])}</button>`).join('')}</div>`);sheetFn.buttons=buttons}
+
+/* ---------- drawings ---------- */
+/* sizes in mm. Body W,H; screen x,y,w,h; wheel cx,cy,r (0 = none) */
+const G={video:[62,104,[6,7,50,39],[31,73,19]],classic:[62,104,[6,7,50,39],[31,73,19]],mini:[51,91,[8,8,35,28],[25.5,62,16]],
+ nano1:[40,90,[5,7,30,24],[20,62,14]],nano2:[40,90,[5,7,30,24],[20,62,14]],nano3:[52,70,[5,4,42,32],[26,52,14.5]],nano4:[39,91,[4,6,31,42],[19.5,68,15]],nano5:[39,91,[4,5,31,49],[19.5,72,14.5]],
+ nano6:[41,38,[5,4,31,30],[0,0,0]],nano7:[40,77,[4,8,32,56],[20,70.5,4.5]]};
+const geo=v=>{const f=V[v].fam,g=G[f]||G[v];return{W:g[0],H:g[1],s:g[2],w:g[3],f}};
+const DEFS=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="alu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9bcc2"/><stop offset=".18" stop-color="#eceef0"/><stop offset=".7" stop-color="#d5d7db"/><stop offset="1" stop-color="#a9adb4"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfdfe"/><stop offset=".35" stop-color="#aeb3bc"/><stop offset=".55" stop-color="#eef0f3"/><stop offset="1" stop-color="#8f949d"/></linearGradient>
+<linearGradient id="white" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e4e5e8"/></linearGradient>
+<linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe4ff"/><stop offset="1" stop-color="#7fa9df"/></linearGradient></defs></svg>`;
+const R=(x,y,w,h,r,fill,extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="#6f747d" stroke-width=".4" ${extra}/>`;
+const C=(x,y,r,fill)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#80858e" stroke-width=".4"/>`;
+const T=(x,y,s,t,fill='#555',extra='')=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" font-weight="700" fill="${fill}" ${extra}>${t}</text>`;
+const screws=(pts)=>pts.map(([x,y])=>C(x,y,1.3,'#777d86')+`<path d="M${x-.7} ${y}h1.4M${x} ${y-.7}v1.4" stroke="#eee" stroke-width=".3"/>`).join('');
+const skin=g=>g.f==='video'?'url(#white)':'url(#alu)';
+const body_r=g=>g.f==='mini'?9:g.f==='nano'?5:6;
+function ui(g){ /* a simple lit screen */
+ const[x,y,w,h]=g.s,mono=g.f==='mini';
+ let o=R(x,y,w,h,1,mono?'#c9d6c4':'#fff')+R(x,y,w,h*.13,0,mono?'#b3c2ae':'#d9dce2')+T(x+w/2,y+h*.1,h*.085,'iPod','#222');
+ ['Music','Photos','Videos','Settings'].forEach((t,i)=>{const yy=y+h*.16+i*h*.14;if(!i)o+=`<rect x="${x}" y="${yy}" width="${w}" height="${h*.14}" fill="${mono?'#44523f':'#3d85e0'}"/>`;o+=`<text x="${x+2}" y="${yy+h*.1}" font-size="${h*.085}" fill="${i?'#222':'#fff'}" font-weight="600">${t}</text>`});
+ return o;
+}
+function wheel(g){
+ const[cx,cy,r]=g.w,dark=g.f==='classic'||g.f==='nano',ink=g.f==='video'?'#fff':'#777';
+ if(g.f==='touchnano')return r?C(cx,cy,r,'url(#alu)')+R(cx-1.6,cy-1.6,3.2,3.2,.8,'none'):'';
+ const ring=g.f==='video'?'#c6c9ce':dark?'#f6f6f7':'#f1f1f3';
+ return C(cx,cy,r,ring)+C(cx,cy,r*.36,g.f==='video'?'url(#white)':'url(#alu)')+T(cx,cy-r*.66,r*.17,'MENU',ink)+
+ `<g fill="${ink}"><path d="M${cx+r*.56} ${cy-r*.1}l${r*.13} ${r*.1}-${r*.13} ${r*.1}zM${cx+r*.71} ${cy-r*.1}l${r*.13} ${r*.1}-${r*.13} ${r*.1}zM${cx-r*.56} ${cy-r*.1}l-${r*.13} ${r*.1} ${r*.13} ${r*.1}zM${cx-r*.71} ${cy-r*.1}l-${r*.13} ${r*.1} ${r*.13} ${r*.1}zM${cx-r*.14} ${cy+r*.62}l${r*.16} ${r*.1}-${r*.16} ${r*.1}zM${cx+r*.07} ${cy+r*.62}h${r*.05}v${r*.2}h-${r*.05}zM${cx+r*.16} ${cy+r*.62}h${r*.05}v${r*.2}h-${r*.05}z"/></g>`;
+}
+function device(v){
+ const g=geo(v),[x,y,w,h]=g.s;
+ return R(0,0,g.W,g.H,body_r(g),skin(g))+R(x-1,y-1,w+2,h+2,1.5,'#16181c')+ui(g)+wheel(g);
+}
+/* each part returns [svg in device coordinates, bounding box] */
+function art(p,v){
+ const g=geo(v),{W,H}=g,[x,y,w,h]=g.s,[cx,cy,r]=g.w,all=[0,0,W,H];
+ switch(p){
+  case 'face':return[`<path fill-rule="evenodd" fill="${skin(g)}" stroke="#6f747d" stroke-width=".5" d="M${body_r(g)} 0H${W-body_r(g)}Q${W} 0 ${W} ${body_r(g)}V${H-body_r(g)}Q${W} ${H} ${W-body_r(g)} ${H}H${body_r(g)}Q0 ${H} 0 ${H-body_r(g)}V${body_r(g)}Q0 0 ${body_r(g)} 0ZM${x} ${y}v${h}h${w}v-${h}z${r?`M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0z`:''}"/>`,all];
+  case 'lcd':return[R(x-2,y-2,w+4,h+4,1.5,'url(#alu)')+R(x,y,w,h,.5,'url(#lit)')+`<path d="M${x} ${y+h*.7}L${x+w*.6} ${y}h${w*.18}L${x} ${y+h*.92}z" fill="#fff" opacity=".35"/>`+R(x+w*.32,y+h+2,w*.36,7,.5,'#d9952f')+`<path d="M${x+w*.36} ${y+h+3}v5M${x+w*.43} ${y+h+3}v5M${x+w*.5} ${y+h+3}v5M${x+w*.57} ${y+h+3}v5M${x+w*.64} ${y+h+3}v5" stroke="#7a4e0c" stroke-width=".5"/>`,[x-2,y-2,w+4,h+11]];
+  case 'wheel':return[R(cx-4,cy+r-1,8,9,.5,'#d9952f')+wheel(g),[cx-r,cy-r,2*r,2*r+8]];
+  case 'buttons':return[R(W*.12,H*.14,W*.76,4,1,'#d9952f')+R(W*.82,H*.14,4,H*.4,1,'#d9952f')+[[W*.2,H*.1],[W*.46,H*.1],[W*.79,H*.3],[W*.79,H*.44]].map(([a,b])=>R(a,b,9,7,2,'url(#alu)')).join(''),[W*.1,H*.08,W*.82,H*.48]];
+  case 'mid':return[`<path fill-rule="evenodd" fill="url(#alu)" stroke="#6f747d" stroke-width=".5" d="M2 2h${W-4}v${H-4}h-${W-4}zM${x-1} ${y-1}v${h+2}h${w+2}v-${h+2}zM${cx-r*.8} ${cy-r*.8}v${r*1.6}h${r*1.6}v-${r*1.6}z"/>`+screws([[4,4],[W-4,4],[4,H/2],[W-4,H/2],[4,H-4],[W-4,H-4]]),all];
+  case 'logic':{const bw=W*.86,bx=W*.07,by=H*.5,bh=H*.46;return[R(bx,by,bw,bh,1.5,'#2e7a4c')+R(bx+bw*.1,by+bh*.12,bw*.3,bw*.3,.8,'#1b1d20')+T(bx+bw*.25,by+bh*.12+bw*.17,bw*.05,'CPU','#aaa')+R(bx+bw*.52,by+bh*.1,bw*.24,bw*.2,.8,'#26292e')+R(bx+bw*.5,by+bh*.5,bw*.38,bw*.16,.8,'#1b1d20')+R(bx+bw*.08,by+bh*.62,bw*.18,bw*.1,.4,'#c9a24a')+[0,1,2,3,4,5,6,7].map(i=>R(bx+bw*.1+i*bw*.1,by+bh*.8,bw*.05,bw*.03,.2,'#cdb98a')).join('')+R(W*.3,H-5,W*.4,4,.5,'url(#steel)')+screws([[bx+3,by+3],[bx+bw-3,by+3]]),[bx,by,bw,H-by]];}
+  case 'cable':return[`<path d="M${W*.2} ${H*.12}h${W*.3}v${H*.3}h${W*.32}v${H*.2}h-${W*.14}v-${H*.11}h-${W*.3}v-${H*.3}h-${W*.18}z" fill="#d9952f" stroke="#8a5a10" stroke-width=".5"/>`+R(W*.19,H*.1,W*.3,4,.4,'#2b2d31')+R(W*.66,H*.6,W*.18,4,.4,'#2b2d31'),[W*.18,H*.09,W*.66,H*.56]];
+  case 'drive':{
+   if(g.f==='mini')return[R(W*.1,H*.08,W*.8,H*.42,2,'url(#steel)')+R(W*.18,H*.14,W*.64,H*.24,1,'#fff')+T(W/2,H*.23,4,'Microdrive','#222')+T(W/2,H*.3,3,V[v].name.match(/\d+GB/)[0],'#444')+R(W*.16,H*.49,W*.68,2,.3,'#333'),[W*.1,H*.08,W*.8,H*.43]];
+   const bx=4,by=H*.06,bw=W-8,bh=H*.68,cap=V[v].name.match(/\d+GB/)?.[0]||'';return[R(bx,by,bw,bh,3,'url(#steel)')+R(bx+4,by+8,bw-8,bh*.5,1,'#fff')+T(W/2,by+19,6,'1.8" HDD','#222')+T(W/2,by+29,8,cap,'#222')+[0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(i=>`<rect x="${bx+9+i*(bw-20)/14}" y="${by+34}" width="${i%3?.6:1.6}" height="7" fill="#111"/>`).join('')+screws([[bx+3,by+3],[bx+bw-3,by+3],[bx+3,by+bh-3],[bx+bw-3,by+bh-3]])+R(bx+bw*.22,by+bh,bw*.56,3,.3,'#c89b3c'),[bx,by,bw,bh+3]];}
+  case 'battery':{const bx=W*.1,by=H*.09,bw=W*.74,bh=H*.45;return[R(bx,by,bw,bh,3,'url(#alu)')+R(bx+3,by+bh*.2,bw-6,bh*.55,1,'#f4f4f2')+T(bx+bw/2,by+bh*.4,bw*.11,'Li-ion','#222')+T(bx+bw/2,by+bh*.55,bw*.075,'3.7V rechargeable','#555')+T(bx+bw/2,by+bh*.68,bw*.07,'Do not puncture','#b3261e')+R(bx+2,by,bw-4,4,1,'#2b2d31')+`<path d="M${bx+bw-6} ${by+2}q14 0 8 ${bh*.7}" fill="none" stroke="#c9342b" stroke-width="1.1"/><path d="M${bx+bw-9} ${by+3}q15 3 10 ${bh*.75}" fill="none" stroke="#111" stroke-width="1.1"/>`,[bx,by,bw+8,bh+2]];}
+  case 'jack':return[R(W*.12,3,W*.76,3.5,1,'#d9952f')+R(W*.08,2,13,15,2,'#2d2f34')+C(W*.08+6.5,8,4,'#555')+C(W*.08+6.5,8,2.2,'#050505')+R(W-25,2,17,7,1.5,'url(#steel)')+R(W-23,3.5,6,4,.5,'#e8782a')+R(W*.45,5,5,20,.6,'#d9952f')+R(W*.45-2,24,9,4,.5,'#2b2d31'),[W*.08,2,W*.84,27]];
+  default:return[R(0,0,W,H,body_r(g),'url(#steel)')+R(3,3,W-6,H-6,body_r(g)-2,'#c3c7ce')+R(5,8,W-10,H*.45,2,'#dfe2e6')+R(W*.3,H-4,W*.4,2.5,.6,'#444')+R(W*.1,1,W*.18,1.6,.5,'#555')+screws([[6,6],[W-6,6]]),all];
+ }
+}
+const blob=id=>id;
+const photo=key=>D.photos[key]?.asset;
+function ico(p,v,w=58){
+ const key=v+'_'+p,hh=Math.round(w*(p==='device'?1.25:1));
+ if(photo(key))return `<img src="${blob(photo(key))}" alt="" style="width:${w}px;height:${hh}px;object-fit:contain;flex:none;border-radius:6px">`;
+ const[svg,b]=p==='device'?[device(v),[0,0,geo(v).W,geo(v).H]]:art(p,v);
+ return `<svg viewBox="${b[0]-1} ${b[1]-1} ${b[2]+2} ${b[3]+2}" style="width:${w}px;height:${hh}px;margin:0;flex:none" aria-hidden="true">${svg}</svg>`;
+}
+function photoBtn(key,label){
+ if(!assets)return'';
+ return `<div class="row" style="margin-top:8px"><label class="btn" style="margin:0;color:var(--ink)">${photo(key)?'Replace':'Add'} ${label}<input type="file" accept="image/jpeg,image/png" data-c="photo" data-key="${key}" style="position:absolute;opacity:0;width:1px;height:1px"></label>${photo(key)?`<button data-a="delphoto" data-v="${key}">Use drawing</button>`:''}</div>`;
+}
+function drawing(v){
+ const g=geo(v),parts=PARTS[g.f];
+ if(view==='ex'){
+  const k=Math.min(1.45,205/((g.W+g.H)*.866)),tall=(g.W+g.H)*.5*k,gap=Math.max(52,tall*.55),H=(parts.length-1)*gap+tall+30;
+  const left=10+g.H*.866*k;
+  const layers=parts.map((p,i)=>{
+   const[svg,b]=art(p,v),mx=b[0]+b[2]/2,my=b[1]+b[3]/2;
+   const ty=10+i*gap,at=dy=>`matrix(${.866*k} ${.5*k} ${-.866*k} ${.5*k} ${left} ${ty+dy})`;
+   const lx=left+.866*k*(mx-my),ly=ty+.5*k*(mx+my);
+   const thick={back:9,battery:6,drive:6,mid:3,face:3,lcd:3,logic:2}[p]||1;
+   const edge=Array.from({length:thick},(_,n)=>`<g transform="${at(thick-n)}" style="filter:brightness(.55)">${svg}</g>`).join('');
+   return `<g class="pt ${sel===p?'sel':''}" data-a="part" data-p="${p}" tabindex="0" role="button" aria-label="${P[p][0]}"><g class="s">${edge}<g transform="${at(0)}">${svg}</g></g><path d="M${lx} ${ly}H226" stroke="${sel===p?'#0071e3':'#b6bac2'}" stroke-dasharray="3 3" fill="none"/><circle cx="${lx}" cy="${ly}" r="2.5" fill="#0071e3"/><text x="230" y="${ly+4}" font-size="12" font-weight="600" fill="${sel===p?'#0071e3':'#1d1d1f'}">${P[p][0]}</text></g>`;
+  });
+  return `<svg viewBox="0 0 360 ${H}" role="group" aria-label="Exploded view">${layers.reverse().join('')}</svg>`;
+ }
+ /* schematic: each part laid out like a teardown tray */
+ return `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${parts.map(p=>`<div class="pt tray ${sel===p?'sel':''}" data-a="part" data-p="${p}" tabindex="0" role="button">${ico(p,v,96)}<b>${P[p][0]}</b></div>`).join('')}</div>`;
+}
+
+/* ---------- screens ---------- */
+function lookup(q){
+ q=q.trim().toUpperCase().replace(/\s/g,'');
+ if(!q)return[];
+ const list=Object.values(V);
+ let m=list.filter(v=>v.a===q);
+ if(!m.length&&q.length>=5)m=list.filter(v=>v.orders.includes(q.slice(0,5)));
+ return m;
+}
+const vcard=v=>`<div class="item" data-a="model" data-v="${v.id}" tabindex="0" role="button">${ico('device',v.id,40)}<div class="grow"><b>${v.name}</b><div class="sub">${v.a}${v.orders.length?' · '+v.orders.join(', '):''}</div></div>›</div>`;
+function repairRow(r){
+ const u=D.units[r.unit],ready_=r.stage==='hold'&&!missing(r).length;
+ return `<div class="item" data-a="repair" data-id="${r.id}" tabindex="0" role="button">${u?ico('device',u.v,30):''}<div class="grow"><b>${r.id}</b> <span class="sub">${esc(r.date)}</span><div class="sub">${esc(unitName(u))} · ${r.tasks.filter(t=>t.done).length}/${r.tasks.length} fixes${ready_?' · <b style="color:var(--green)">parts are in</b>':''}</div></div>${pill(r)}</div>`;
+}
+const SCREENS={
+ home(){
+  const rs=all('repairs'),act=rs.filter(r=>r.stage!=='done').sort((a,b)=>b.id.localeCompare(a.id));
+  const low=all('stock').filter(s=>s.qty<=0);
+  return `<h1>Repair Bench</h1>`+
+  win('Today',`<div class="stats"><div><b>${act.filter(r=>r.stage!=='hold').length}</b><span class="sub">Active</span></div><div><b>${act.filter(r=>r.stage==='hold').length}</b><span class="sub">On hold</span></div><div><b>${rs.length-act.length}</b><span class="sub">Done</span></div></div><p><button class="pri" data-a="new" style="width:100%">Start a repair</button></p>`)+
+  win('Model lookup',`<form data-f="lookup" class="row"><input id="q" class="grow" placeholder="A1238 or MB029" aria-label="Model or order number" autocapitalize="characters" style="width:auto"><button class="pri">Look up</button></form><div id="res"><div class="sub" style="margin-top:8px">The model number (A....) is on the back. The order number (like MB029) is in Settings, About, and is more exact.</div></div>`)+
+  win('Open repairs',act.length?act.map(repairRow).join(''):'<div class="sub">No open repairs. Start one above.</div>')+
+  (low.length?win('Out of stock',low.map(s=>`<div class="item" data-a="stock" data-id="${s.id}" tabindex="0" role="button"><div class="grow">${esc(s.name)}</div><span class="pill p-hold">0 left</span></div>`).join('')):'');
+ },
+ ipods(){
+  if(model){
+   const v=V[model],fam=v.fam,p=sel;
+   const notes=notesFor(fam);
+   const detail=p?`<div class="row">${ico(p,model,110)}<div class="grow"><b>${P[p][0]}</b>${notesFor(fam,p).map(o=>`<sup> ${notes.findIndex(n=>n.i===o.i)+1}</sup>`).join('')}<div class="sub">${P[p][1]}</div></div></div><div class="sub">Default fit: ${fits(model,p).map(x=>V[x].name).join('; ')}</div><div class="row" style="margin-top:8px"><span class="pill ${qtyFor(model,p)?'p-done':'p-hold'}">${qtyFor(model,p)} in stock</span><button data-a="addstock" data-v="${model}" data-p="${p}">Add to stock</button></div>${photoBtn(model+'_'+p,'my part photo')}`:'<div class="sub">Tap a part to see its details.</div>';
+   return `<p><button data-a="back">‹ All iPods</button></p><div class="row" style="flex-wrap:nowrap;gap:14px;margin-bottom:12px">${ico('device',model,86)}<div class="grow"><h1 style="margin:0">iPod ${v.name}</h1><div class="sub">${FAM[fam]} · ${v.a}${v.orders.length?' · '+v.orders.join(', '):''}</div>${photoBtn(model+'_device','my photo')}</div></div>`+
+   win('Parts',`<div class="row"><button class="${view==='ex'?'on':''}" data-a="view" data-v="ex">Exploded</button><button class="${view==='flat'?'on':''}" data-a="view" data-v="flat">Schematic</button></div><p class="sub">Illustrations with approximate proportions.</p>${drawing(model)}`)+
+   win('Selected part',detail)+
+   win('Footnotes',`<ol class="fn">${notes.map(o=>`<li>${o.f[2]} ${o.f[3]?`<a href="${S[o.f[3]][1]}" target="_blank" rel="noopener">${S[o.f[3]][0]}</a>`:'<b>Unconfirmed.</b>'}</li>`).join('')}</ol><div class="sub">Model numbers: <a href="${S.apple[1]}" target="_blank" rel="noopener">${S.apple[0]}</a></div>`)+
+   `<button class="pri" data-a="new" data-v="${model}" style="width:100%">Start a repair on this model</button>`;
+  }
+  return `<h1>iPods</h1>`+Object.keys(FAM).map(f=>win(FAM[f],Object.values(V).filter(v=>v.fam===f).map(vcard).join(''))).join('');
+ },
+ repairs(){
+  const rs=all('repairs').filter(r=>filter==='all'||(filter==='open'?r.stage!=='done':r.stage===filter)).sort((a,b)=>b.id.localeCompare(a.id));
+  return `<h1>Repairs</h1><div class="row" style="margin-bottom:12px">${[['open','Open'],['hold','On hold'],['done','Done'],['all','All']].map(([k,n])=>`<button class="${filter===k?'on':''}" data-a="filter" data-v="${k}">${n}</button>`).join('')}</div>`+win('Repair log',rs.length?rs.map(repairRow).join(''):'<div class="sub">Nothing here yet.</div>')+`<button class="pri" data-a="new" style="width:100%">Start a repair</button>`;
+ },
+ stock(){
+  const s=all('stock').sort((a,b)=>a.name.localeCompare(b.name));
+  return `<h1>Parts stock</h1>`+win('Inventory',s.length?s.map(x=>`<div class="item" data-a="stock" data-id="${x.id}" tabindex="0" role="button">${ico(x.part,x.fits[0],44)}<div class="grow"><b>${esc(x.name)}</b><div class="sub">${money(x.cost)} each${x.supplier?' · '+esc(x.supplier):''}</div></div><span class="pill ${x.qty>0?'p-done':'p-hold'}">${x.qty}</span></div>`).join(''):'<div class="sub">Add your spare parts here. A repair needing a part you don\'t have can go on hold.</div>')+`<button class="pri" data-a="addstock" style="width:100%">Add a part</button>`;
+ },
+ more(){
+  const us=all('units'),sold=us.filter(u=>u.sold!=null);
+  return `<h1>Flips and backup</h1>`+
+  win('Profit',`<div class="stats"><div><b>${us.length}</b><span class="sub">iPods</span></div><div><b>${sold.length}</b><span class="sub">Sold</span></div><div><b style="font-size:19px;line-height:36px">${money(sold.reduce((a,u)=>a+money4(u).profit,0))}</b><span class="sub">Profit</span></div></div>`)+
+  win('My iPods',us.length?us.map(u=>{const m=money4(u);return `<div class="item" data-a="unit" data-id="${u.id}" tabindex="0" role="button"><div class="grow"><b>${esc(unitName(u))}</b><div class="sub">Paid ${money(u.buy)} · parts ${money(m.parts)}${m.profit!=null?' · profit '+money(m.profit):''}</div></div>›</div>`}).join(''):'<div class="sub">An iPod is added when you start a repair on it.</div>')+
+  win('Backup',`<div class="row"><button class="pri" data-a="export">Export backup</button></div><label for="imp">Restore from a backup file (adds to and overwrites matching records)</label><input type="file" id="imp" accept=".json,application/json"><textarea id="dump" hidden rows="6" aria-label="Backup text"></textarea>`);
+ }
+};
+function render(){
+ const a=$('#app'),ae=document.activeElement;
+ $('#nav').innerHTML=[['home','Bench'],['ipods','iPods'],['repairs','Repairs'],['stock','Stock'],['more','Flips']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}">${n}</button>`).join('');
+ if(!ready){a.innerHTML='<h1>Repair Bench</h1>'+win(mode==='error'?'Can\'t load':'Loading',`<div class="sub">${mode==='error'?'Your records did not load. Close the page and open it again.':'Fetching your repairs…'}</div>`);return}
+ /* don't wipe a field being typed in on the main page */
+ if(a.contains(ae)&&ae.id==='q'&&ae.value)return;
+ const page=tab+model+view;a.classList.toggle('enter',page!==lastPage);lastPage=page;
+ a.innerHTML=SCREENS[tab]();
+ /* a sheet with a form keeps what you are typing */
+ if(sheetFn&&!$('#sheet form'))drawSheet();
+}
+
+/* ---------- repairs ---------- */
+function newRepair(preset){
+ sheet('New repair',()=>{
+  const us=all('units').filter(u=>u.sold==null);
+  return `<form data-f="new"><label for="nu">iPod</label><select id="nu"><option value="">A new one (fill in below)</option>${us.map(u=>`<option value="${u.id}">${esc(unitName(u))}</option>`).join('')}</select>
+  <label for="nm">Model or order number (optional)</label><input id="nm" placeholder="A1238 or MB029" autocapitalize="characters">
+  <label for="nv">Exact version</label><select id="nv">${Object.values(V).map(v=>`<option value="${v.id}" ${v.id===preset?'selected':''}>${v.name}</option>`).join('')}</select><div class="sub" id="nh"></div>
+  <label for="nn">Nickname (color, where it came from)</label><input id="nn">
+  <label for="nb">Purchase price, if you are flipping it</label><input id="nb" type="number" step="0.01" min="0" inputmode="decimal">
+  <label for="no">What's wrong</label><textarea id="no" rows="2"></textarea>
+  <p><button class="pri">Start repair</button></p></form>`});
+}
+function repairSheet(id){
+ sheet(id,()=>{
+  const r=D.repairs[id];if(!r)return null;
+  const u=D.units[r.unit],v=u?.v;
+  let h=`<div class="row">${pill(r)}<span class="grow"><b>${esc(unitName(u))}</b></span></div><div class="sub">${v?V[v].name:''} · opened ${esc(r.date)}</div>${r.notes?`<p>${esc(r.notes)}</p>`:''}`;
+  if(r.stage==='diag'){
+   h+=`<h3>Diagnosis checklist</h3><div class="sub">Anything marked Fail becomes a fix.</div>`+r.check.map((c,i)=>`<div class="chk"><span>${esc(c.n)}</span><button class="${c.r==='ok'?'ok':''}" data-a="chk" data-id="${id}" data-i="${i}" data-r="ok" aria-label="${esc(c.n)} pass">Pass</button><button class="${c.r==='no'?'no':''}" data-a="chk" data-id="${id}" data-i="${i}" data-r="no" aria-label="${esc(c.n)} fail">Fail</button></div>`).join('')+`<p><button class="pri" data-a="finish" data-id="${id}">Finish diagnosis</button></p>`;
+  }else{
+   const miss=missing(r);
+   if(r.stage==='hold')h+=`<div class="note">${miss.length?'Waiting on: '+miss.map(p=>P[p][0]).join(', '):'Parts are in stock. Ready to resume.'}</div>`;
+   h+=`<h3>Fixes</h3>`+(r.tasks.length?r.tasks.map((t,i)=>`<div style="border-top:1px solid var(--line);padding:9px 0"><div class="row"><span class="grow"><b>${esc(t.n)}</b><div class="sub">${t.done?'Completed'+(t.used?' · used '+esc(t.used):' · no part used'):v?qtyFor(v,t.p)+' matching in stock':''}</div></span>${t.done?`<button data-a="undo" data-id="${id}" data-i="${i}">Undo</button>`:`<button class="pri" data-a="done" data-id="${id}" data-i="${i}">Mark done</button>`}</div>${t.done?'':`<label for="tp${i}">Part needed</label><select id="tp${i}" data-c="taskpart" data-id="${id}" data-i="${i}"><option value="">No part (repair or clean)</option>${PARTS[V[v]?.fam||'classic'].map(p=>`<option value="${p}" ${!t.nopart&&t.p===p?'selected':''}>${P[p][0]}</option>`).join('')}</select>`}</div>`).join(''):'<div class="sub">Everything passed.</div>');
+   h+=`<div class="row" style="margin-top:10px">${r.stage!=='done'&&r.stage!=='hold'?`<button data-a="hold" data-id="${id}">Put on hold</button>`:''}${r.stage==='hold'?`<button class="pri" data-a="resume" data-id="${id}">Resume</button><button data-a="tab" data-v="stock">Go to stock</button>`:''}${r.stage==='test'?`<button class="pri" data-a="close_r" data-id="${id}">Passed testing, close repair</button>`:''}<button data-a="rediag" data-id="${id}">Redo diagnosis</button></div>`;
+  }
+  return h+`<div class="row" style="margin-top:14px">${u?`<button data-a="unit" data-id="${u.id}">iPod, mods and price</button><button data-a="model" data-v="${v}">Parts view</button>`:''}<button class="bad" data-a="delrep" data-id="${id}">Delete repair</button></div>`;
+ });
+}
+function retest(r){ if(r.stage==='repair'&&!open(r).length)r.stage='test'; }
+function completeTask(id,i,forceNoPart){
+ const r=D.repairs[id],t=r.tasks[i],v=D.units[r.unit]?.v;
+ const have=v&&!t.nopart?stockFor(v,t.p).filter(s=>s.qty>0):[];
+ const finish=s=>{
+  t.done=true;
+  if(s){s.qty--;t.used=s.name;t.stockId=s.id;t.cost=s.cost||0;save('stock',s)}
+  if(r.stage!=='hold')r.stage=open(r).length?'repair':'test';
+  save('repairs',r);repairSheet(id);render();
+ };
+ if(t.nopart||forceNoPart)return finish();
+ if(!have.length)return ask('Out of stock',`You have no ${P[t.p][0].toLowerCase()} for this model.`,[
+  ['Put on hold',()=>{r.stage='hold';save('repairs',r);repairSheet(id);render()}],
+  ['Add to stock',()=>stockSheet(null,v,t.p)],
+  ['Done without a new part',()=>finish()],
+  ['Cancel',()=>repairSheet(id)]]);
+ ask('Use a part?',`Mark ${t.n.toLowerCase()} done.`,[...have.map(s=>[`Use ${s.name} (${s.qty} left)`,()=>finish(s)]),['No part used',()=>finish()],['Cancel',()=>repairSheet(id)]]);
+}
+function giveBack(t){const s=D.stock[t.stockId];if(s){s.qty++;save('stock',s)}delete t.stockId;delete t.used;delete t.cost;t.done=false}
+
+/* ---------- stock and units ---------- */
+function stockSheet(id,v,p){
+ const x=id?D.stock[id]:null;
+ v=v||x?.fits[0]||'c6-80';p=p||x?.part||'battery';
+ let chosen=x?x.fits:fits(v,p);
+ sheet(x?'Edit part':'Add a part',()=>`<form data-f="stock" data-id="${id||''}">
+  <label for="sv">For this iPod</label><select id="sv" data-c="fit">${Object.values(V).map(o=>`<option value="${o.id}" ${o.id===v?'selected':''}>${o.name}</option>`).join('')}</select>
+  <label for="sp">Part type</label><select id="sp" data-c="fit">${Object.keys(P).map(k=>`<option value="${k}" ${k===p?'selected':''}>${P[k][0]}</option>`).join('')}</select>
+  <label for="sn">Name</label><input id="sn" value="${esc(x?.name||'')}" placeholder="Battery, thin, 850mAh">
+  <label for="sq">Quantity on hand</label><input id="sq" type="number" min="0" step="1" inputmode="numeric" value="${x?x.qty:1}">
+  <label for="sc">Cost each</label><input id="sc" type="number" min="0" step="0.01" inputmode="decimal" value="${x?.cost??''}">
+  <label for="ss">Supplier</label><input id="ss" value="${esc(x?.supplier||'')}">
+  <label for="su">Supplier link (https://)</label><input id="su" type="url" value="${esc(x?.url||'')}">
+  ${x?.url&&/^https:\/\//i.test(x.url)?`<p><a href="${esc(x.url)}" target="_blank" rel="noopener">Open supplier page</a></p>`:''}
+  <h3>Also fits</h3><div id="sf">${fitBoxes(chosen)}</div>
+  <p class="row"><button class="pri">Save part</button>${x?`<button type="button" class="bad" data-a="delstock" data-id="${id}">Delete</button>`:''}</p></form>`);
+}
+const fitBoxes=list=>Object.values(V).filter(o=>o.fam===V[list[0]].fam).map(o=>`<label style="color:var(--ink);font-size:14px"><input type="checkbox" name="fit" value="${o.id}" ${list.includes(o.id)?'checked':''} style="width:auto"> ${o.name}</label>`).join('');
+const MODS=['Flash storage','Bigger battery','New front cover','New back case','New click wheel color','Other'];
+function unitSheet(id){
+ sheet('iPod',()=>{
+  const u=D.units[id];if(!u)return null;
+  const m=money4(u),reps=all('repairs').filter(r=>r.unit===id);
+  return `<b>${V[u.v].name}</b><form data-f="unit" data-id="${id}"><label for="un">Nickname</label><input id="un" value="${esc(u.name||'')}">
+  <label for="ub">Purchase price</label><input id="ub" type="number" step="0.01" min="0" inputmode="decimal" value="${u.buy??''}">
+  <label for="us">Sale price (leave empty until sold)</label><input id="us" type="number" step="0.01" min="0" inputmode="decimal" value="${u.sold??''}">
+  <p><button class="pri">Save</button></p></form><div class="sub">Parts and mods ${money(m.parts)}${m.profit!=null?' · profit <b>'+money(m.profit)+'</b>':''}</div>
+  <h3>Mods</h3>${(u.mods||[]).map((o,i)=>`<div class="chk"><span><b>${esc(o.type)}</b><div class="sub">${esc(o.note)} · ${money(o.cost)}</div></span><button data-a="delmod" data-id="${id}" data-i="${i}">Remove</button></div>`).join('')||'<div class="sub">No mods logged.</div>'}
+  <form data-f="mod" data-id="${id}"><label for="mt">Mod</label><select id="mt">${MODS.map(x=>`<option>${x}</option>`).join('')}</select><label for="mn">Details</label><input id="mn" placeholder="256GB microSD adapter"><label for="mc">Cost</label><input id="mc" type="number" step="0.01" min="0" inputmode="decimal"><p><button>Add mod</button></p></form>
+  <h3>Mod fit notes</h3><ol class="fn">${notesFor(V[u.v].fam).filter(o=>['drive','battery','face','back'].some(p=>!o.f[1]||o.f[1].includes(p))).map(o=>`<li>${o.f[2]}${o.f[3]?'':' <b>Unconfirmed.</b>'}</li>`).join('')}</ol>
+  <h3>Repair history</h3>${reps.map(repairRow).join('')||'<div class="sub">None.</div>'}`;
+ });
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ if(e.target.id==='sheet'){closeSheet();return}
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const {a,v,id,p}=b.dataset,i=+b.dataset.i,r=D.repairs[id];
+ if(a==='close'){closeSheet();render();return}
+ if(!ready)return;
+ if(a==='tab'){closeSheet();tab=v;model=null;sel=null;scrollTo(0,0);render()}
+ else if(a==='model'){closeSheet();tab='ipods';model=v;sel=null;scrollTo(0,0);render()}
+ else if(a==='back'){model=null;render()}
+ else if(a==='view'){view=v;render()}
+ else if(a==='part'){sel=p;render();document.querySelector(`[data-p="${p}"]`)?.focus({preventScroll:true})}
+ else if(a==='filter'){filter=v;render()}
+ else if(a==='new')newRepair(v)
+ else if(a==='repair')repairSheet(id)
+ else if(a==='unit')unitSheet(id)
+ else if(a==='stock')stockSheet(id)
+ else if(a==='addstock')stockSheet(null,v,p)
+ else if(a==='ans'){const f=sheetFn.buttons[i][1];closeSheet();f()}
+ else if(a==='chk'){r.check[i].r=b.dataset.r;save('repairs',r);drawSheet();render()}
+ else if(a==='finish'){
+  const left=r.check.filter(c=>!c.r).length;
+  const go=()=>{
+   const old=r.tasks;
+   r.tasks=r.check.filter(c=>c.r==='no').map(c=>old.find(t=>t.n===c.n)||{n:c.n,p:c.p,done:false});
+   old.filter(t=>t.done&&!r.tasks.includes(t)).forEach(t=>r.tasks.push(t));
+   r.stage=open(r).length?'repair':'test';
+   const miss=missing(r);save('repairs',r);render();
+   if(miss.length)ask('Parts needed',`You don't have enough stock for: ${miss.map(x=>P[x][0]).join(', ')}. Put this repair on hold?`,[['Put on hold',()=>{r.stage='hold';save('repairs',r);repairSheet(id);render()}],['Keep working',()=>repairSheet(id)]]);
+   else repairSheet(id);
+  };
+  if(left)ask('Unchecked items',`${left} items are not marked. Treat them as fine?`,[['Yes, continue',go],['Back to checklist',()=>repairSheet(id)]]);else go();
+ }
+ else if(a==='done')completeTask(id,i)
+ else if(a==='undo'){giveBack(r.tasks[i]);if(r.stage!=='hold')r.stage='repair';save('repairs',r);drawSheet();render()}
+ else if(a==='hold'){r.stage='hold';save('repairs',r);drawSheet();render()}
+ else if(a==='resume'){const m=missing(r),go=()=>{r.stage=open(r).length?'repair':'test';save('repairs',r);repairSheet(id);render()};
+  if(m.length)ask('Still short',`No stock for ${m.map(x=>P[x][0]).join(', ')}. Resume anyway?`,[['Resume',go],['Stay on hold',()=>repairSheet(id)]]);else go()}
+ else if(a==='close_r'){r.stage='done';r.closed=today();save('repairs',r);drawSheet();render();toast(id+' closed')}
+ else if(a==='rediag'){r.stage='diag';save('repairs',r);drawSheet();render()}
+ else if(a==='delrep')ask('Delete '+id+'?','Parts used by this repair go back into stock.',[['Delete',()=>{r.tasks.filter(t=>t.done).forEach(giveBack);remove('repairs',id);render()}],['Keep it',()=>repairSheet(id)]])
+ else if(a==='delstock')ask('Delete this part?','It is removed from your inventory.',[['Delete',()=>{remove('stock',id);render()}],['Keep it',()=>stockSheet(id)]])
+ else if(a==='delmod'){const u=D.units[id];u.mods.splice(i,1);save('units',u);unitSheet(id);render()}
+ else if(a==='export')exportData();
+ else if(a==='delphoto'){const id_=photo(v);remove('photos',v);render();if(assets&&!all('photos').some(o=>o.asset===id_))assets.delete(id_).catch(()=>{})}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){closeSheet();render()}
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-a][tabindex]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+});
+const today=()=>new Date().toLocaleDateString('en-CA');
+const num=s=>{const v=$(s).value;return v===''?null:Math.max(0,+v)};
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,{f:kind,id}=f.dataset;
+ if(kind==='lookup'){
+  const m=lookup($('#q').value);
+  $('#res').innerHTML=m.length?(m.length>1?'<div class="sub" style="margin-top:8px">That number covers several versions. Check the capacity and pick one.</div>':'')+m.map(vcard).join(''):'<div class="note">No match. Try the A number, or browse the iPods tab.</div>';
+  $('#q').blur();return;
+ }
+ if(!ready)return;
+ if(kind==='new'){
+  let u=D.units[$('#nu').value];
+  if(!u){u={id:uid(),v:$('#nv').value,name:$('#nn').value.trim(),buy:num('#nb'),sold:null,mods:[]};save('units',u)}
+  const n=Math.max(0,...Object.keys(D.repairs).map(k=>+k.slice(4)||0))+1;
+  const r={id:'IPR-'+String(n).padStart(4,'0'),unit:u.id,date:today(),notes:$('#no').value.trim(),stage:'diag',check:checklist(u.v),tasks:[]};
+  save('repairs',r);closeSheet();repairSheet(r.id);render();toast('Started '+r.id);
+ } else if(kind==='stock'){
+  const fit=[...f.querySelectorAll('[name=fit]:checked')].map(c=>c.value);
+  if(!fit.length){toast('Pick at least one iPod it fits.');return}
+  const part=$('#sp').value;
+  save('stock',{id:id||uid(),part,fits:fit,name:$('#sn').value.trim()||P[part][0]+' · '+V[$('#sv').value].name,qty:Math.floor(num('#sq')||0),cost:num('#sc')||0,supplier:$('#ss').value.trim(),url:$('#su').value.trim()});
+  closeSheet();render();toast('Part saved');
+ } else if(kind==='unit'){
+  const u=D.units[id];u.name=$('#un').value.trim();u.buy=num('#ub');u.sold=num('#us');save('units',u);unitSheet(id);render();toast('Saved');
+ } else if(kind==='mod'){
+  const u=D.units[id];(u.mods=u.mods||[]).push({type:$('#mt').value,note:$('#mn').value.trim(),cost:num('#mc')||0});save('units',u);unitSheet(id);render();
+ }
+});
+document.addEventListener('change',async e=>{
+ const t=e.target,c=t.dataset.c;
+ if(c==='photo'&&t.files[0]){
+  const key=t.dataset.key;toast('Saving photo…');
+  try{
+   const img=await createImageBitmap(t.files[0]),k=Math.min(1,1200/Math.max(img.width,img.height)),cv=document.createElement('canvas');
+   cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+   const out=await new Promise(res=>cv.toBlob(res,'image/jpeg',.85));
+   const up=await assets.upload(out),old=photo(key);
+   await save('photos',{id:key,asset:up.id});render();toast('Photo saved');
+   if(old&&!all('photos').some(o=>o.asset===old))assets.delete(old).catch(()=>{});
+  }catch(x){toast('Photo was not saved. Try another picture.')}
+ }
+ else if(c==='fit'){const v=$('#sv').value,p=$('#sp').value;$('#sf').innerHTML=fitBoxes(fits(v,p))}
+ else if(c==='taskpart'){const r=D.repairs[t.dataset.id],k=r.tasks[+t.dataset.i];k.nopart=!t.value;if(t.value)k.p=t.value;save('repairs',r);drawSheet()}
+ else if(t.id==='nu'){const u=D.units[t.value];if(u)$('#nv').value=u.v;['#nm','#nv','#nn','#nb'].forEach(s=>$(s).disabled=!!u)}
+ else if(t.id==='imp'&&t.files[0]){
+  try{
+   const j=JSON.parse(await t.files[0].text());
+   const KEEP=COLS;if(!KEEP.slice(0,3).every(k=>j[k]&&typeof j[k]==='object'))throw 0;
+   const good={units:o=>V[o.v],repairs:o=>STAGE[o.stage]&&Array.isArray(o.tasks)&&Array.isArray(o.check),photos:o=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(o.asset),stock:o=>P[o.part]&&Array.isArray(o.fits)&&o.fits.every(x=>V[x])};
+   let n=0;
+   for(const k of KEEP)for(const o of Object.values(j[k]||{}))if(o&&/^[\w-]{1,40}$/.test(o.id)&&good[k](o)){if(k==='stock'){o.qty=+o.qty||0;o.cost=+o.cost||0}if(k==='units'){o.buy=o.buy==null?null:+o.buy||0;o.sold=o.sold==null?null:+o.sold||0;o.mods=(o.mods||[]).map(m=>({...m,cost:+m.cost||0}))}if(k==='repairs')o.tasks.forEach(t=>t.cost=+t.cost||0);await save(k,o);n++}
+   render();toast('Restored '+n+' records');
+  }catch(x){toast('That file is not a Repair Bench backup.')}
+ }
+});
+document.addEventListener('input',e=>{
+ if(e.target.id!=='nm')return;
+ const m=lookup(e.target.value);
+ if(m.length){const s=$('#nv');s.value=m[0].id;$('#nh').textContent=m.length>1?'Matches '+m.length+' versions. Confirm the exact one above.':'Matched '+m[0].name}
+ else $('#nh').textContent='';
+});
+async function exportData(){
+ const name='repair-bench-'+today()+'.json',file=new File([JSON.stringify(D)],name,{type:'application/json'});
+ if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')toast('Backup was not saved')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+boot();
+</script>
+
+</body>
+</html>
