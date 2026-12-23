@@ -1,2 +1,2 @@
 # ipod-repair-bench
-iPod Repair Platform
+iPod Repair Platform.
